@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SERA — Local-first chat, voice &amp; reasoning</title>
+<meta name="description" content="SERA is a local-first, weight-free chat, voice and reasoning harness for Python. No API key, no cloud, no account. Bundled offline engines and optional local Kokoro voice.">
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --border: #dfe3ea;
+    --text: #16202c;
+    --muted: #5b6675;
+    --accent: #3b6cf6;
+    --accent-2: #6f4df2;
+    --accent-soft: #e7edff;
+    --code-bg: #11151c;
+    --code-fg: #e6edf6;
+    --shadow: 0 10px 30px rgba(20, 32, 44, .08);
+    --radius: 14px;
+    --max: 1080px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c1017;
+      --surface: #141a24;
+      --surface-2: #1b2330;
+      --border: #26303e;
+      --text: #eef2f8;
+      --muted: #9aa7b8;
+      --accent: #7aa2ff;
+      --accent-2: #b08bff;
+      --accent-soft: #1b2440;
+      --code-bg: #0a0d12;
+      --code-fg: #e6edf6;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f7f8fa; --surface: #ffffff; --surface-2: #eef1f5;
+    --border: #dfe3ea; --text: #16202c; --muted: #5b6675;
+    --accent: #3b6cf6; --accent-2: #6f4df2; --accent-soft: #e7edff;
+    --code-bg: #11151c; --code-fg: #e6edf6;
+    --shadow: 0 10px 30px rgba(20, 32, 44, .08);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0c1017; --surface: #141a24; --surface-2: #1b2330;
+    --border: #26303e; --text: #eef2f8; --muted: #9aa7b8;
+    --accent: #7aa2ff; --accent-2: #b08bff; --accent-soft: #1b2440;
+    --code-bg: #0a0d12; --code-fg: #e6edf6;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Noto Sans", sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 22px; }
+  header.site {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav { display: flex; align-items: center; gap: 18px; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; }
+  .brand .mark {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: var(--shadow);
+  }
+  .nav .spacer { flex: 1; }
+  .nav a.link { color: var(--muted); font-size: .92rem; }
+  .nav a.link:hover { color: var(--text); text-decoration: none; }
+  .toggle {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 10px; padding: 7px 11px; cursor: pointer; font-size: .85rem;
+  }
+  .toggle:hover { border-color: var(--accent); }
+
+  .hero { padding: 84px 0 64px; text-align: center; }
+  .badge {
+    display: inline-block; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent); background: var(--accent-soft); border: 1px solid var(--border);
+    padding: 6px 14px; border-radius: 999px; margin-bottom: 24px;
+  }
+  .hero h1 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.12; margin: 0 0 18px; letter-spacing: -.02em; }
+  .hero h1 .grad {
+    background: linear-gradient(120deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p.sub { font-size: clamp(1.02rem, 2vw, 1.22rem); color: var(--muted); max-width: 680px; margin: 0 auto 30px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 11px; font-weight: 600; font-size: .96rem;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  .btn:hover { text-decoration: none; border-color: var(--accent); }
+  .btn.primary { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .hero .note { margin-top: 18px; font-size: .88rem; color: var(--muted); }
+
+  section { padding: 56px 0; border-top: 1px solid var(--border); }
+  .sec-head { max-width: 640px; margin: 0 auto 38px; text-align: center; }
+  .sec-head h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); margin: 0 0 10px; letter-spacing: -.01em; }
+  .sec-head p { color: var(--muted); margin: 0; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px; box-shadow: var(--shadow);
+  }
+  .card .ic {
+    width: 40px; height: 40px; border-radius: 11px; margin-bottom: 16px;
+    background: var(--accent-soft); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: var(--accent); font-size: 1.1rem;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .94rem; }
+
+  .engines { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .engine {
+    display: flex; gap: 14px; align-items: flex-start; padding: 18px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .engine .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-top: 8px; flex: 0 0 auto; }
+  .engine h3 { margin: 0 0 4px; font-size: 1rem; }
+  .engine p { margin: 0; color: var(--muted); font-size: .9rem; }
+
+  .code-wrap { max-width: 720px; margin: 0 auto; }
+  pre {
+    background: var(--code-bg); color: var(--code-fg); border-radius: var(--radius);
+    padding: 22px; overflow-x: auto; font-size: .92rem; line-height: 1.55;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  pre .cm { color: #8b98a8; }
+  pre .cmd { color: #7fd1a8; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; }
+  .split ul { padding-left: 20px; color: var(--muted); }
+  .split li { margin: 8px 0; }
+  .pill-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .pill { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-size: .86rem; }
+
+  details.faq {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 0 20px; margin-bottom: 12px; max-width: 760px; margin-left: auto; margin-right: auto;
+  }
+  details.faq summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary::after { content: "+"; float: right; color: var(--accent); font-weight: 700; }
+  details.faq[open] summary::after { content: "\2212"; }
+  details.faq p { color: var(--muted); margin: 0 0 16px; font-size: .94rem; }
+
+  .final { text-align: center; }
+  .final .cta-row { margin-top: 24px; }
+
+  footer.site { border-top: 1px solid var(--border); padding: 30px 0; color: var(--muted); font-size: .88rem; }
+  footer.site .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  footer.site .spacer { flex: 1; }
+
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .engines { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr; }
+    .hero { padding: 56px 0 44px; }
+    .nav a.link.hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap nav">
+    <span class="brand"><span class="mark" aria-hidden="true"></span> SERA</span>
+    <span class="spacer"></span>
+    <a class="link hide-sm" href="#features">Features</a>
+    <a class="link hide-sm" href="#privacy">Privacy</a>
+    <a class="link hide-sm" href="#faq">FAQ</a>
+    <button class="toggle" id="themeToggle" type="button" aria-label="Toggle light and dark theme">Theme</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="border-top:none">
+    <div class="wrap">
+      <span class="badge">Local-first &middot; weight-free &middot; MIT</span>
+      <h1>Chat, voice &amp; reasoning.<br><span class="grad">Entirely on your machine.</span></h1>
+      <p class="sub">SERA is a Python harness with a modern web UI and an interactive CLI.
+        It runs offline over deterministic specialist engines — with an optional bundled
+        local voice — and needs no API key, no cloud account, and no network connection.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#quickstart">Get started</a>
+        <a class="btn" href="./README.md">Read the docs</a>
+      </div>
+      <p class="note">No API key &middot; no cloud requirement &middot; no account</p>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>A real chat UI, served locally</h2>
+        <p>A single-page app served by Python's standard-library web server. No external
+           CSS, JavaScript, fonts, or CDNs.</p>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="ic">&#8629;</div><h3>Streaming chat</h3><p>Replies arrive progressively as they are produced, in a familiar chat layout.</p></div>
+        <div class="card"><div class="ic">&#9776;</div><h3>History sidebar</h3><p>Multiple sessions, persisted to a local JSON file so your chats stay on disk.</p></div>
+        <div class="card"><div class="ic">&#9681;</div><h3>Light &amp; dark themes</h3><p>Switch themes in one click, with a collapsible sidebar and local settings.</p></div>
+        <div class="card"><div class="ic">&#9881;</div><h3>Reasoning modes</h3><p>Toggles that change how a turn is answered, from grounded to more exploratory.</p></div>
+        <div class="card"><div class="ic">&#8681;</div><h3>Uploads &amp; artifacts</h3><p>Bring files into a conversation and view generated code, documents, and images in the artifact panel.</p></div>
+        <div class="card"><div class="ic">&#9834;</div><h3>Voice mode</h3><p>Optional local text-to-speech using a bundled Kokoro model. Audio is synthesized on your machine.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="engines">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Offline specialist engines</h2>
+        <p>Small, inspectable, deterministic engines instead of one large language model.
+           The default reasoning path needs no model download.</p>
+      </div>
+      <div class="engines">
+        <div class="engine"><span class="dot"></span><div><h3>World encyclopedia / FTS5 MicroBroca</h3><p>A bundled SQLite FTS5 full-text index (BM25-ranked) plus a small composer for grounded answers.</p></div></div>
+        <div class="engine"><span class="dot"></span><div><h3>Typo normalizer</h3><p>Repairs noisy or misspelled input before routing, so real questions reach the right engine.</p></div></div>
+        <div class="engine"><span class="dot"></span><div><h3>Generative reasoning cortex</h3><p>Composes natural replies from verified facts with deterministic reasoning. No model download required.</p></div></div>
+        <div class="engine"><span class="dot"></span><div><h3>Capability dispatcher</h3><p>Routes explicitly-worded requests straight to the matching engine (math, documents, vision, voice, memory, web, and more), with a gated tool lane.</p></div></div>
+        <div class="engine"><span class="dot"></span><div><h3>HOPE sleep engine</h3><p>An offline consolidation / dreaming cycle that organizes memory between sessions.</p></div></div>
+        <div class="engine"><span class="dot"></span><div><h3>Optional key-free live feed</h3><p>When enabled, fetches fresh web results to supplement offline knowledge. This is the one feature that uses the network; it is off by default.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Quick start</h2>
+        <p>Requires Python 3.10+. From a source checkout:</p>
+      </div>
+      <div class="code-wrap">
+<pre><span class="cm"># install with its single core dependency</span>
+<span class="cmd">pip install -e .</span>
+
+<span class="cm"># start the web UI (opens on 127.0.0.1)</span>
+<span class="cmd">python -m sera.webui --port 8100</span>
+
+<span class="cm"># or launch the interactive CLI</span>
+<span class="cmd">python -m sera</span></pre>
+      </div>
+      <p style="text-align:center;color:var(--muted);margin-top:16px;font-size:.9rem">
+        Then open <strong>http://127.0.0.1:8100</strong> in your browser. The default path needs no API key.
+      </p>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap split">
+      <div>
+        <h2>Local-first by design</h2>
+        <p style="color:var(--muted)">Memory, chat history, settings, and generated artifacts are plain
+          files in your working directory. There is no account, no required cloud service,
+          and the default path sends no data off your machine.</p>
+        <div class="pill-list">
+          <span class="pill">Offline by default</span>
+          <span class="pill">Plain local files</span>
+          <span class="pill">Optional local voice</span>
+          <span class="pill">MIT licensed</span>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>What reaches the network?</h3>
+          <p style="margin:0">By default, nothing. An optional key-free live feed can fetch fresh
+             web results when you enable it, and an advanced opt-in hosted-text bridge can be
+             provisioned with your own key. Both are opt-in; the default chat, encyclopedia,
+             reasoning, and voice paths do not require them.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Limitations &amp; FAQ</h2>
+        <p>Straight answers about what SERA is and is not.</p>
+      </div>
+      <details class="faq" open>
+        <summary>Is SERA a replacement for a frontier large language model?</summary>
+        <p>No. SERA is an experimental local harness built from deterministic engines and a
+           bundled encyclopedia. Answers can be wrong, narrow, or stilted, and it makes no
+           claim of benchmark superiority over any other model or system.</p>
+      </details>
+      <details class="faq">
+        <summary>Do I need an API key or a cloud account?</summary>
+        <p>No. The default local path runs fully offline with no API key. Optional features
+           that use the network (the live feed and an opt-in hosted-text bridge) are off by
+           default and must be enabled or provisioned explicitly.</p>
+      </details>
+      <details class="faq">
+        <summary>Does voice mode send my audio anywhere?</summary>
+        <p>No. Voice uses a bundled Kokoro ONNX model and synthesizes audio locally. Voice is
+           optional — the text path works without it.</p>
+      </details>
+      <details class="faq">
+        <summary>Where is my data stored?</summary>
+        <p>In plain files in your working directory, such as <code>.sera-memory.json</code>,
+           <code>.sera-memory.json.history.json</code>, and <code>artifacts/</code>.</p>
+      </details>
+      <details class="faq">
+        <summary>What license is SERA under?</summary>
+        <p>MIT. You can use, copy, modify, and distribute it, including commercially, under
+           the terms of the LICENSE file.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="get" class="final">
+    <div class="wrap">
+      <h2>Read the source. Run it locally.</h2>
+      <p style="color:var(--muted);max-width:560px;margin:0 auto">SERA is MIT-licensed and runs
+        entirely on your machine. Start with the README, or jump straight into the quick start.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#quickstart">Quick start</a>
+        <a class="btn" href="./README.md">Source &amp; docs</a>
+        <a class="btn" href="./LICENSE">MIT License</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap row">
+    <span>SERA &middot; local-first, weight-free chat, voice &amp; reasoning harness</span>
+    <span class="spacer"></span>
+    <a href="./LICENSE">MIT License</a>
+    <a href="./README.md">README</a>
+    <a href="https://mboowaalizaid.gumroad.com" title="Support SERA and Maf6's tools">Support this project</a>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('themeToggle');
+    var stored = null;
+    try { stored = localStorage.getItem('sera-theme'); } catch (e) {}
+    if (stored === 'light' || stored === 'dark') { root.setAttribute('data-theme', stored); }
+    btn.addEventListener('click', function () {
+      var current = root.getAttribute('data-theme');
+      if (!current) {
+        current = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      var next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('sera-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>
